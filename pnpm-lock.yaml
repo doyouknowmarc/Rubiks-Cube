@@ -4,13 +4,18 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  cubejs:
+    hash: pqz6fxi34tgprjc3osmmdocqre
+    path: patches/cubejs.patch
+
 importers:
 
   .:
     dependencies:
       cubejs:
         specifier: ^1.3.2
-        version: 1.3.2
+        version: 1.3.2(patch_hash=pqz6fxi34tgprjc3osmmdocqre)
       react:
         specifier: ^19.2.0
         version: 19.2.8
@@ -1373,7 +1378,7 @@ snapshots:
 
   csstype@3.2.3: {}
 
-  cubejs@1.3.2:
+  cubejs@1.3.2(patch_hash=pqz6fxi34tgprjc3osmmdocqre):
     dependencies:
       npm: 6.14.18
 

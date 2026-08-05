@@ -105,15 +105,33 @@ export const EDGE_COLOURS: readonly (readonly [Colour, Colour])[] = [
 ]
 
 /**
- * The default physical colour scheme (Western/BOY: white top, yellow bottom,
- * green front, blue back, red right, orange left). Only the scanner and the
- * renderer care about this; the engine itself is colour-agnostic.
+ * The default physical colour scheme.
+ *
+ * This is the standard Western scheme held with **white on the bottom** — the
+ * usual arrangement rotated a half turn about the front-back axis. White is
+ * down rather than up because the solver builds the D layer first, so putting
+ * white there makes its output read as the conventional "start with the white
+ * cross" that every beginner guide describes.
+ *
+ * Only the scanner and the renderer consult this. The engine is deliberately
+ * colour-agnostic: it names stickers by the face they belong to, so a user with
+ * a Japanese-scheme cube can swap this table and nothing else.
  */
 export const DEFAULT_SCHEME: Record<Face, string> = {
-  U: '#f8f8f8', // white
-  R: '#d92b2b', // red
-  F: '#1eaf4b', // green
-  D: '#f5d020', // yellow
-  L: '#f07d18', // orange
-  B: '#1f5fd0', // blue
+  U: '#f7d02c', // yellow
+  R: '#f28017', // orange
+  F: '#00a651', // green
+  D: '#fafafa', // white
+  L: '#d42b28', // red
+  B: '#1565d8', // blue
+}
+
+/** Human names for the default scheme, used in instructions and error messages. */
+export const DEFAULT_COLOUR_NAMES: Record<Face, string> = {
+  U: 'yellow',
+  R: 'orange',
+  F: 'green',
+  D: 'white',
+  L: 'red',
+  B: 'blue',
 }
