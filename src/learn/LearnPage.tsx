@@ -24,7 +24,7 @@ import {
   type Move,
 } from '../cube'
 import { CubeView, pieceKey } from '../render/CubeView'
-import { CHAPTERS, type Chapter, type Demo } from './chapters'
+import { CHAPTERS, type AlgorithmCase, type Chapter, type Demo } from './chapters'
 
 export function LearnPage() {
   const [openChapter, setOpenChapter] = useState<string>(() => {
@@ -42,6 +42,13 @@ export function LearnPage() {
   }, [])
 
   const chapter = CHAPTERS.find((c) => c.id === openChapter) ?? CHAPTERS[0]
+
+  // Start each chapter at the top. Chapters differ enormously in length — the
+  // walkthroughs run several screens — so keeping the scroll position drops the
+  // reader into the middle of the new chapter, or past its end entirely.
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [openChapter])
 
   return (
     <div className="stack">
@@ -128,6 +135,13 @@ function ChapterView({ chapter }: { chapter: Chapter }) {
       </p>
       <h2 style={{ fontSize: 21, marginBottom: 10 }}>{chapter.title}</h2>
 
+      {chapter.holdNote && (
+        <aside className="hold-note">
+          <span className="hold-note-label">Before you start</span>
+          <Markup text={chapter.holdNote} />
+        </aside>
+      )}
+
       {chapter.sections.map((section, index) => (
         <section key={index} style={{ marginTop: index === 0 ? 0 : 26 }}>
           {section.heading && (
@@ -152,6 +166,9 @@ function ChapterView({ chapter }: { chapter: Chapter }) {
               <Markup text={section.aside} />
             </aside>
           )}
+          {section.cases?.map((entry, i) => (
+            <CaseBlock key={entry.algorithm + i} entry={entry} index={i + 1} />
+          ))}
           {section.demos?.map((demo) => (
             <DemoBlock key={demo.algorithm} demo={demo} />
           ))}
@@ -162,16 +179,60 @@ function ChapterView({ chapter }: { chapter: Chapter }) {
 }
 
 /**
- * Minimal inline formatting: `code` and **bold**.
+ * One row of a "what you see → what to do" table.
  *
- * A markdown library would be several hundred kilobytes to support two
- * constructs that appear in a file we control. This is not general-purpose
+ * The algorithm is playable in place, and the engine's own description of what it
+ * did appears underneath — so the reader can check the instruction against the
+ * cube rather than taking it on trust. Which is the same reason the build asserts
+ * it: see `tests/walkthrough.test.ts`.
+ */
+function CaseBlock({ entry, index }: { entry: AlgorithmCase; index: number }) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div className="case">
+      <div className="case-head">
+        <span className="case-n">{index}</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p className="case-when">
+            <Markup text={entry.when} />
+          </p>
+          {entry.hold && (
+            <p className="case-hold">
+              <Markup text={entry.hold} />
+            </p>
+          )}
+          <div className="case-alg-row">
+            <code className="case-alg">{entry.algorithm}</code>
+            <button className="ghost tiny-btn" onClick={() => setOpen((o) => !o)}>
+              {open ? 'Hide' : 'Show me'}
+            </button>
+          </div>
+          <p className="case-then">
+            <Markup text={entry.then} />
+          </p>
+        </div>
+      </div>
+      {open && <DemoBlock demo={{ algorithm: entry.algorithm }} />}
+    </div>
+  )
+}
+
+/**
+ * Minimal inline formatting: `code`, **bold** and *italic*.
+ *
+ * A markdown library would be several hundred kilobytes to support three
+ * constructs that appear in files we control. This is not general-purpose
  * markdown and is not fed untrusted input.
+ *
+ * Alternation order matters: `**bold**` has to be tried before `*italic*`, or
+ * the italic branch would match the first two asterisks of a bold marker and
+ * leave stray ones on the page.
  */
 function Markup({ text }: { text: string }) {
   const parts = useMemo(() => {
-    const tokens: { kind: 'text' | 'code' | 'bold'; value: string }[] = []
-    const pattern = /`([^`]+)`|\*\*([^*]+)\*\*/g
+    const tokens: { kind: 'text' | 'code' | 'bold' | 'italic'; value: string }[] = []
+    const pattern = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g
     let last = 0
     let match: RegExpExecArray | null
 
@@ -180,7 +241,8 @@ function Markup({ text }: { text: string }) {
         tokens.push({ kind: 'text', value: text.slice(last, match.index) })
       }
       if (match[1] !== undefined) tokens.push({ kind: 'code', value: match[1] })
-      else tokens.push({ kind: 'bold', value: match[2] })
+      else if (match[2] !== undefined) tokens.push({ kind: 'bold', value: match[2] })
+      else tokens.push({ kind: 'italic', value: match[3] })
       last = match.index + match[0].length
     }
     if (last < text.length) tokens.push({ kind: 'text', value: text.slice(last) })
@@ -205,6 +267,8 @@ function Markup({ text }: { text: string }) {
           </code>
         ) : part.kind === 'bold' ? (
           <strong key={index}>{part.value}</strong>
+        ) : part.kind === 'italic' ? (
+          <em key={index}>{part.value}</em>
         ) : (
           <span key={index}>{part.value}</span>
         ),
@@ -314,9 +378,11 @@ function DemoBlock({ demo }: { demo: Demo }) {
             ))}
           </div>
 
-          <p className="small" style={{ marginBottom: 10 }}>
-            {demo.caption}
-          </p>
+          {demo.caption && (
+            <p className="small" style={{ marginBottom: 10 }}>
+              <Markup text={demo.caption} />
+            </p>
+          )}
 
           <div className="row" style={{ marginBottom: 10, gap: 7 }}>
             <button onClick={() => setPlaying((p) => !p)}>{playing ? 'Pause' : 'Play'}</button>

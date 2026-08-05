@@ -184,9 +184,16 @@ describe('chapter structure', () => {
     }
   })
 
-  it('gives every demo a caption', () => {
-    for (const { demo } of allDemos()) {
-      expect(demo.caption.trim().length).toBeGreaterThan(10)
+  /**
+   * A standalone demo needs a caption to say what the reader is looking at.
+   * Demos nested inside a walkthrough case deliberately have none — the
+   * explanation sits immediately above the cube, so a caption would just repeat
+   * it — and `allDemos()` only walks the chapter-level ones.
+   */
+  it('gives every standalone demo a caption', () => {
+    for (const { chapter, demo } of allDemos()) {
+      expect(demo.caption, `${chapter.id}: "${demo.algorithm}" has no caption`).toBeDefined()
+      expect(demo.caption!.trim().length).toBeGreaterThan(10)
     }
   })
 

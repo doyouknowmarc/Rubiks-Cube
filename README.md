@@ -145,6 +145,37 @@ visible face outright — one lookup per frame, no tracking, no drift, no failur
 modes. The overlay uses that to draw a rotation arrow in screen space, and to
 tell you which way to turn the cube when you are looking at the wrong face.
 
+## The teaching site
+
+Ten chapters, in two halves.
+
+**Chapters 1-6 — why it works.** Twenty pieces rather than fifty-four stickers;
+position versus orientation; why every sequence eventually comes home;
+commutators; conjugates; and the three conservation laws that make some positions
+unreachable.
+
+**Chapters 7-9 — how to actually do it.** Practical walkthroughs of the first
+layer, the middle layer and the last layer, as "what you see → what to do" tables
+with the exact moves. Chapter 10 covers how the machine solves it instead.
+
+The walkthroughs are written for **one fixed grip** — white down, green facing
+you — so the notation can be followed literally. Guides that say "hold the cube
+so the slot is at the front-right" are quietly asking the reader to re-derive
+every algorithm for four orientations.
+
+A few things the engine settled while these were being written:
+
+- The classic "repeat `R' D' R D` until the corner comes up" trick **does not
+  work** in a fixed grip — only the sixth repetition is the identity, so the
+  bottom layer is left broken.
+- `F R U R' U' F'` turns a left-to-right line into the yellow cross, but turns a
+  front-to-back line into a **dot**. Same six moves, opposite outcomes, which is
+  why the guide is emphatic about positioning.
+- With exactly one top corner correct, the other three must all be twisted the
+  same way — a mix violates the mod-3 law. So the yellow face has only two
+  finishing cases, and never needs more than two algorithms. Both facts are
+  asserted across all 27 reachable cases.
+
 ## The teaching site cannot lie
 
 Every claim the site makes about an algorithm — how many pieces it disturbs, its
@@ -152,10 +183,18 @@ order, whether it is a pure 3-cycle, whether it leaves the lower layers
 untouched — is computed by the engine at render time and asserted in
 `tests/learn.test.ts` at build time. Nothing is typed out by hand.
 
+The walkthrough chapters go further. An instruction like "F2 drops the
+white-green edge into place" is not a claim about piece counts — it is a claim
+that *from one specific position*, this algorithm reaches a specific goal. So
+each case names a scenario in `tests/walkthrough.test.ts` which rebuilds that
+exact position and checks it.
+
 This is not a hypothetical safeguard. Writing the commutator chapter turned up
 that **Niklas** (`R U' L' U R' U' L U`) twists all three corners it cycles,
-contradicting several published descriptions of it as a pure 3-cycle. The chapter
-now says so, and the test suite is why.
+contradicting several published descriptions of it as a pure 3-cycle. And the
+scenario tests caught two cases in the walkthrough where the instruction said to
+turn the front face when the piece in question was on the right — the guide was
+wrong, and it now names the face relative to where the piece actually is.
 
 ## Notes
 

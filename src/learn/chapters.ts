@@ -15,40 +15,24 @@
  * suite caught it because the claim was checked rather than repeated.
  */
 
-export interface Demo {
-  /** Algorithm in standard notation. */
-  readonly algorithm: string
-  readonly caption: string
-  /**
-   * What the engine must report about this algorithm, checked in
-   * `tests/learn.test.ts`. Omitted fields are not asserted.
-   */
-  readonly expect?: {
-    /** Exact number of pieces disturbed. */
-    readonly pieces?: number
-    /** How many times it must repeat before the cube returns to start. */
-    readonly order?: number
-    /** Must be a pure 3-cycle: three pieces permuted, correctly oriented. */
-    readonly pureThreeCycle?: boolean
-    /** Must leave the bottom two layers completely untouched. */
-    readonly lastLayerSafe?: boolean
-  }
-}
+import {
+  HOLD_INSTRUCTION,
+  type AlgorithmCase,
+  type Chapter,
+  type Demo,
+  type Expectations,
+  type Section,
+} from './types'
+import { WALKTHROUGH_CHAPTERS } from './walkthrough'
 
-export interface Section {
-  readonly heading?: string
-  readonly body: readonly string[]
-  readonly demos?: readonly Demo[]
-  /** A pulled-out point worth pausing on. */
-  readonly aside?: string
-}
-
-export interface Chapter {
-  readonly id: string
-  readonly number: number
-  readonly title: string
-  readonly summary: string
-  readonly sections: readonly Section[]
+// Re-exported so consumers can keep importing everything from one place.
+export {
+  HOLD_INSTRUCTION,
+  type AlgorithmCase,
+  type Chapter,
+  type Demo,
+  type Expectations,
+  type Section,
 }
 
 export const CHAPTERS: readonly Chapter[] = [
@@ -344,84 +328,11 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
   },
 
-  {
-    id: 'layer-by-layer',
-    number: 7,
-    title: 'The method, with reasons',
-    summary:
-      'Seven stages, each finishing what the last began and never breaking it. Here is what each algorithm is actually doing.',
-    sections: [
-      {
-        body: [
-          'The beginner method builds the cube in layers from the bottom up. What makes it learnable is a constraint that is easy to state and hard to satisfy: **each stage must never disturb what the earlier stages finished.** Every algorithm below is chosen for that property, and the app\'s test suite verifies it on every build across two hundred random solves.',
-          'The two early stages have no algorithms worth memorising — you find a piece, bring it to the top, line it up and drop it in. The interesting part starts at the middle layer.',
-        ],
-      },
-      {
-        heading: 'Stage 3 — the middle edges',
-        body: [
-          'The four middle edges cannot be reached from the top without temporarily breaking the layer above. So the insertion does exactly that and then repairs it: it opens a slot, drops the edge in, and closes the slot again. The top layer gets churned up in the process, which is free — it is solved last anyway.',
-          'Notice what it does *not* touch.',
-        ],
-        demos: [
-          {
-            algorithm: "U R U' R' U' F' U F",
-            caption:
-              'The right-hand insertion. It stirs the top layer freely but leaves the bottom layer completely alone.',
-          },
-        ],
-      },
-      {
-        heading: 'Stages 4 and 5 — the top face',
-        body: [
-          'Now only the top layer is left, and it gets solved in two halves: first make every piece face the right way (orientation), then move them to the right places (position). Doing it in that order is deliberate — the position algorithms in stage 6 and 7 only work on pieces that are already oriented.',
-          'Both of these algorithms are last-layer safe: they scramble the top thoroughly and touch nothing below it.',
-        ],
-        demos: [
-          {
-            algorithm: "F R U R' U' F'",
-            caption:
-              'Builds the top cross. Applied to a dot it makes a line; applied to a line it makes the cross.',
-            expect: { lastLayerSafe: true },
-          },
-          {
-            algorithm: "R U R' U R U2 R'",
-            caption:
-              'Sune. Twists three top corners one way and leaves the fourth alone. Repeat with a top turn between goes and every corner eventually comes up.',
-            expect: { lastLayerSafe: true },
-          },
-        ],
-      },
-      {
-        heading: 'Stages 6 and 7 — the last pieces',
-        body: [
-          'The final two stages are where the pure commutators from chapter 4 finally earn their keep. By this point almost the whole cube is finished, so nothing less than surgical precision will do: an algorithm that disturbed a single extra piece would undo half an hour of work.',
-          'These two are pure 3-cycles. They rotate three pieces between their slots, correctly oriented, and change absolutely nothing else anywhere in the cube.',
-        ],
-        demos: [
-          {
-            algorithm: "R' F R' B2 R F' R' B2 R2",
-            caption: 'Corners only: a pure 3-cycle, nothing else touched.',
-            expect: { pieces: 3, pureThreeCycle: true, lastLayerSafe: true },
-          },
-          {
-            algorithm: "R U' R U R U R U' R' U' R2",
-            caption: 'Edges only: a pure 3-cycle, nothing else touched.',
-            expect: { pieces: 3, pureThreeCycle: true, lastLayerSafe: true },
-          },
-        ],
-      },
-      {
-        body: [
-          'And that is the whole method. Around a hundred and twenty moves, seven stages, and about six algorithms to remember — of which the last two are the ones doing the clever work.',
-        ],
-      },
-    ],
-  },
+  ...WALKTHROUGH_CHAPTERS,
 
   {
     id: 'two-phase',
-    number: 8,
+    number: 10,
     title: 'How the machine does it in twenty moves',
     summary:
       'Kociemba\'s two-phase algorithm finds a solution six times shorter than yours. Understanding how also explains why it is useless for learning.',
