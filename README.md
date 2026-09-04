@@ -1,7 +1,7 @@
 # Cubeflow
 
 A focused, visual learning site for the 3×3 Rubik's Cube. It teaches a complete
-seven-step beginner method, provides a gentle path into CFOP, keeps a compact
+picture-led eight-step beginner method, provides a gentle path into CFOP, keeps a compact
 algorithm notebook, and includes a local practice timer.
 
 The site is deliberately static and private: there is no account, camera,
@@ -10,7 +10,8 @@ the browser's local storage.
 
 ## What is included
 
-- A seven-step beginner journey with persistent progress
+- A static, picture-led eight-step beginner guide
+- A separate interactive practice page with persistent progress and manual cube entry
 - Interactive 3D cubes with draggable views and move-by-move playback
 - A notation guide built into the learning page
 - A staged speedcubing path: bottom cross, intuitive F2L, 2-look OLL and PLL
@@ -52,7 +53,22 @@ from a repository subpath without server-side routing.
 3. Set **Source** to **GitHub Actions**.
 4. Push to `main`, or run the “Deploy Cubeflow to GitHub Pages” workflow manually.
 
-The included workflow builds the site and publishes `dist/`.
+Every push to `main` automatically runs the tests, builds the site, and publishes
+only `dist/`. A failing test or build prevents deployment. Other branches do not
+publish. No build output needs to be committed, and no personal access token is
+needed in repository secrets.
+
+Repository: <https://github.com/doyouknowmarc/Rubiks-Cube>
+
+Site: <https://doyouknowmarc.github.io/Rubiks-Cube/>
+
+### What belongs in Git
+
+Keep the application source, tests, dependency lockfile, cubejs patch, build
+configuration, documentation, and Pages workflow. Dependencies (`node_modules/`),
+build output (`dist/`), generated caches, local editor settings, logs, and private
+environment files are ignored. Tests and source files stay in the repository;
+they are not uploaded as part of the Pages site.
 
 ## Project map
 
@@ -61,7 +77,9 @@ src/
   cube/                    tested cubie model and move engine
   render/                  interactive Three.js cube
   learn/
-    BeginnerGuide.tsx      seven-step learning journey
+    StaticGuide.tsx        picture-led eight-step learning guide
+    BeginnerGuide.tsx      interactive practice lessons
+    GuidedSolve.tsx        mixed-cube practice and manual cube entry
     SpeedGuide.tsx         CFOP progression
     AlgorithmLibrary.tsx   searchable algorithm notebook
     CubeLesson.tsx         shared move-by-move cube player

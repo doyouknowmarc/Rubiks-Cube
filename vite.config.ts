@@ -9,8 +9,6 @@ export default defineConfig({
   base: './',
   server: {
     // Exposed on the LAN so the app can be opened on a phone during development.
-    // Camera access needs a secure context, so use an HTTPS tunnel for on-device
-    // testing — see the README.
     host: true,
   },
   test: {

@@ -4,3 +4,18 @@ dist/
 *.local
 .vite/
 coverage/
+
+# Generated caches and local logs
+*.tsbuildinfo
+*.log
+
+# Local editor / assistant settings
+.claude/
+.codex/
+.idea/
+.vscode/
+
+# Private environment configuration (keep examples shareable)
+.env
+.env.*
+!.env.example
