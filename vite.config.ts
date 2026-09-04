@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  base: './',
   server: {
     // Exposed on the LAN so the app can be opened on a phone during development.
     // Camera access needs a secure context, so use an HTTPS tunnel for on-device

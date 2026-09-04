@@ -1,30 +1,28 @@
-/**
- * App shell and routing.
- *
- * Hash routing rather than a router library: there are three routes, they never
- * nest, and hash URLs work when the app is opened from the iPhone home screen
- * without needing any server-side rewrite rules.
- */
+import { lazy, Suspense, useEffect, useState } from 'react'
 
-import { useEffect, useState } from 'react'
+const StaticGuide = lazy(() => import('./learn/StaticGuide').then((module) => ({ default: module.StaticGuide })))
+const PracticeGuide = lazy(() => import('./learn/BeginnerGuide').then((module) => ({ default: module.BeginnerGuide })))
+const SpeedGuide = lazy(() => import('./learn/SpeedGuide').then((module) => ({ default: module.SpeedGuide })))
+const AlgorithmLibrary = lazy(() => import('./learn/AlgorithmLibrary').then((module) => ({ default: module.AlgorithmLibrary })))
+const PracticeTimer = lazy(() => import('./timer/PracticeTimer').then((module) => ({ default: module.PracticeTimer })))
 
-import { SolvePage } from './ui/SolvePage'
-import { ScanPage } from './ui/ScanPage'
-import { LearnPage } from './learn/LearnPage'
+type Route = 'learn' | 'practice' | 'speed' | 'algorithms' | 'timer'
 
-type Route = 'solve' | 'scan' | 'learn'
-
-const ROUTES: readonly { id: Route; hash: string; label: string }[] = [
-  { id: 'scan', hash: '#/scan', label: 'Scan' },
-  { id: 'solve', hash: '#/solve', label: 'Solve' },
-  { id: 'learn', hash: '#/learn', label: 'Learn' },
+const NAV: readonly { id: Route; label: string }[] = [
+  { id: 'learn', label: 'Learn' },
+  { id: 'practice', label: 'Practice' },
+  { id: 'speed', label: 'Get faster' },
+  { id: 'algorithms', label: 'Algorithms' },
+  { id: 'timer', label: 'Timer' },
 ]
 
 function routeFromHash(): Route {
-  const hash = window.location.hash
-  if (hash.startsWith('#/learn')) return 'learn'
-  if (hash.startsWith('#/scan')) return 'scan'
-  return 'solve'
+  const route = window.location.hash.replace('#/', '').split('/')[0]
+  return NAV.some((entry) => entry.id === route) ? (route as Route) : 'learn'
+}
+
+function CubeMark() {
+  return <span className="cube-mark" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</span>
 }
 
 export function App() {
@@ -37,30 +35,30 @@ export function App() {
   }, [])
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <a href="#/solve" className="brand">
-          Cube <span>· scan, solve, understand</span>
-        </a>
-        <nav className="row" style={{ gap: 2 }}>
-          {ROUTES.map((entry) => (
-            <a
-              key={entry.id}
-              href={entry.hash}
-              className="navlink"
-              aria-current={route === entry.id ? 'page' : undefined}
-            >
-              {entry.label}
-            </a>
-          ))}
+    <div className="app-shell">
+      <header className="site-header">
+        <a className="wordmark" href="#/learn" aria-label="Cubeflow home"><CubeMark /><span>cubeflow</span></a>
+        <nav className="main-nav" aria-label="Main navigation">
+          {NAV.map((item) => <a key={item.id} href={`#/${item.id}`} aria-current={route === item.id ? 'page' : undefined}>{item.label}</a>)}
         </nav>
+        <a className="header-cta" href="#/timer">Start a solve</a>
       </header>
 
-      <main className="main">
-        {route === 'solve' && <SolvePage />}
-        {route === 'scan' && <ScanPage />}
-        {route === 'learn' && <LearnPage />}
+      <main>
+        <Suspense fallback={<div className="page-loader"><span className="cube-mark" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</span><p>Turning the cube…</p></div>}>
+          {route === 'learn' && <StaticGuide />}
+          {route === 'practice' && <PracticeGuide />}
+          {route === 'speed' && <SpeedGuide />}
+          {route === 'algorithms' && <AlgorithmLibrary />}
+          {route === 'timer' && <PracticeTimer />}
+        </Suspense>
       </main>
+
+      <footer className="site-footer">
+        <a className="wordmark small-wordmark" href="#/learn"><CubeMark /><span>cubeflow</span></a>
+        <p>Learn the cube one calm step at a time.</p>
+        <a href="#/learn/notation">Notation guide</a>
+      </footer>
     </div>
   )
 }

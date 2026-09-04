@@ -13,7 +13,7 @@
  * which is a maddening bug to track down from the symptom.
  */
 
-import { type Face } from '../cube/types'
+import { type Face, type Move, type MoveAmount } from '../cube/types'
 
 export type Axis = 'x' | 'y' | 'z'
 
@@ -67,6 +67,30 @@ export const FACE_AXIS: Record<string, { axis: Axis; layer: number; sign: number
   L: { axis: 'x', layer: -1, sign: 1 },
   F: { axis: 'z', layer: 1, sign: -1 },
   B: { axis: 'z', layer: -1, sign: 1 },
+}
+
+/** The eight non-centre positions carried by the face about to turn. */
+export function pieceKeysForMove(move: Move): ReadonlySet<string> {
+  const spec = FACE_AXIS[move.face]
+  const axisIndex = spec.axis === 'x' ? 0 : spec.axis === 'y' ? 1 : 2
+  const keys = new Set<string>()
+
+  for (const coordinates of cubieCoordinates()) {
+    if (coordinates[axisIndex] !== spec.layer) continue
+    const piece = pieceAt(...coordinates)
+    if (piece && piece.kind !== 'centre') keys.add(`${piece.kind}:${piece.slot}`)
+  }
+
+  return keys
+}
+
+/**
+ * The engine stores an anticlockwise move as three clockwise quarter turns so
+ * move composition stays simple. Animation should take the equivalent shortest
+ * path instead: one quarter turn in the opposite direction.
+ */
+export function visualQuarterTurns(amount: MoveAmount): -1 | 1 | 2 {
+  return amount === 3 ? -1 : amount
 }
 
 /** All 26 visible cubie coordinates — everything but the hidden core. */

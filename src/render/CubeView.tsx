@@ -19,14 +19,25 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 import { DEFAULT_SCHEME } from '../cube/constants'
 import { toFacelets } from '../cube/facelets'
 import { type CubeState, type Face, type Move, type PieceRef } from '../cube/types'
-import { FACE_AXIS, STICKER_FACES, cubieCoordinates, faceletIndex, pieceAt } from './cubeGeometry'
+import {
+  FACE_AXIS,
+  STICKER_FACES,
+  cubieCoordinates,
+  faceletIndex,
+  pieceAt,
+  visualQuarterTurns,
+} from './cubeGeometry'
 
 /** Key for a piece reference, matching the format used by `highlight`. */
 export const pieceKey = (ref: PieceRef): string => `${ref.kind}:${ref.piece}`
+
+export type CubeViewPreset = 'top' | 'side' | 'bottom'
 
 export interface CubeViewProps {
   readonly state: CubeState
@@ -43,6 +54,8 @@ export interface CubeViewProps {
   readonly turnDuration?: number
   /** Allow dragging to orbit. */
   readonly interactive?: boolean
+  /** Teaching camera: look toward the face or layer the current lesson uses. */
+  readonly view?: CubeViewPreset
   readonly className?: string
   readonly colourScheme?: Record<Face, string>
 }
@@ -58,6 +71,7 @@ export function CubeView({
   onMoveComplete,
   turnDuration = 320,
   interactive = true,
+  view = 'top',
   className,
   colourScheme = DEFAULT_SCHEME,
 }: CubeViewProps) {
@@ -72,7 +86,7 @@ export function CubeView({
   useEffect(() => {
     const mount = mountRef.current
     if (!mount) return
-    const handle = createScene(mount, interactive)
+    const handle = createScene(mount, interactive, view)
     sceneRef.current = handle
     setReady(true)
     return () => {
@@ -80,7 +94,7 @@ export function CubeView({
       sceneRef.current = null
       setReady(false)
     }
-  }, [interactive])
+  }, [interactive, view])
 
   const facelets = useMemo(() => toFacelets(state), [state])
 
@@ -109,7 +123,7 @@ interface Sticker {
   readonly face: Face
   readonly faceletIndex: number
   readonly mesh: THREE.Mesh
-  readonly material: THREE.MeshLambertMaterial
+  readonly material: THREE.MeshPhysicalMaterial
 }
 
 interface Cubie {
@@ -129,7 +143,7 @@ interface SceneHandle {
   dispose(): void
 }
 
-function createScene(mount: HTMLElement, interactive: boolean): SceneHandle {
+function createScene(mount: HTMLElement, interactive: boolean, view: CubeViewPreset): SceneHandle {
   const scene = new THREE.Scene()
 
   const FIELD_OF_VIEW = 38
@@ -142,13 +156,25 @@ function createScene(mount: HTMLElement, interactive: boolean): SceneHandle {
   const BOUNDING_RADIUS = 2.95
   let cameraDistance = 8
 
-  // A three-quarter view: enough of the top, front and right faces visible to
-  // read the state at a glance without any face being edge-on.
+  // Each lesson starts pointed at the face the learner is meant to inspect.
+  // Dragging still works from there, but moving to a new lesson restores the
+  // useful teaching angle instead of carrying an accidental old orbit across.
+  const startingPitch: Record<CubeViewPreset, number> = {
+    top: Math.PI / 4.4,
+    side: Math.PI / 14,
+    bottom: -Math.PI / 5.2,
+  }
   let yaw = Math.PI / 5
-  let pitch = Math.PI / 7
+  let pitch = startingPitch[view]
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.toneMapping = THREE.NeutralToneMapping
+  renderer.toneMappingExposure = 1
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.setClearColor(0x000000, 0)
   mount.appendChild(renderer.domElement)
   renderer.domElement.style.display = 'block'
   renderer.domElement.style.touchAction = 'none'
@@ -160,13 +186,39 @@ function createScene(mount: HTMLElement, interactive: boolean): SceneHandle {
   renderer.domElement.style.width = '100%'
   renderer.domElement.style.height = '100%'
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.72))
-  const key = new THREE.DirectionalLight(0xffffff, 0.55)
-  key.position.set(4, 6, 5)
+  // A small procedural studio gives the physical materials something soft and
+  // bright to reflect without downloading an HDR image. The broad highlights
+  // are what make the plastic and lacquered stickers read as glossy.
+  const pmremGenerator = new THREE.PMREMGenerator(renderer)
+  const roomEnvironment = new RoomEnvironment()
+  const environmentTarget = pmremGenerator.fromScene(roomEnvironment, 0.03)
+  scene.environment = environmentTarget.texture
+  roomEnvironment.dispose()
+  pmremGenerator.dispose()
+
+  const hemisphere = new THREE.HemisphereLight(0xfff8ed, 0x40506a, 0.7)
+  scene.add(hemisphere)
+
+  const key = new THREE.DirectionalLight(0xfff7e8, 1.8)
+  key.position.set(4.5, 7, 5.5)
+  key.castShadow = true
+  key.shadow.mapSize.set(1024, 1024)
+  key.shadow.camera.near = 0.5
+  key.shadow.camera.far = 20
+  key.shadow.camera.left = -5
+  key.shadow.camera.right = 5
+  key.shadow.camera.top = 5
+  key.shadow.camera.bottom = -5
+  key.shadow.bias = -0.0008
   scene.add(key)
-  const fill = new THREE.DirectionalLight(0xffffff, 0.28)
-  fill.position.set(-5, -2, -4)
+
+  const fill = new THREE.DirectionalLight(0xc9dcff, 0.65)
+  fill.position.set(-5, 1.5, 3)
   scene.add(fill)
+
+  const rim = new THREE.DirectionalLight(0xffffff, 1.1)
+  rim.position.set(-2.5, 5, -5)
+  scene.add(rim)
 
   const cubeRoot = new THREE.Group()
   scene.add(cubeRoot)
@@ -176,9 +228,29 @@ function createScene(mount: HTMLElement, interactive: boolean): SceneHandle {
   const pivot = new THREE.Group()
   cubeRoot.add(pivot)
 
-  const bodyGeometry = new THREE.BoxGeometry(CUBIE_SIZE, CUBIE_SIZE, CUBIE_SIZE)
-  const bodyMaterial = new THREE.MeshLambertMaterial({ color: 0x14161c })
+  const bodyGeometry = new RoundedBoxGeometry(CUBIE_SIZE, CUBIE_SIZE, CUBIE_SIZE, 3, 0.075)
+  const bodyMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x0b0c0f,
+    metalness: 0.03,
+    roughness: 0.22,
+    clearcoat: 0.88,
+    clearcoatRoughness: 0.14,
+    envMapIntensity: 0.9,
+  })
   const stickerGeometry = new THREE.PlaneGeometry(STICKER_SIZE, STICKER_SIZE)
+
+  // A subtle floor shadow anchors the cube inside light cards while preserving
+  // the transparent canvas background used throughout the site.
+  const shadowGeometry = new THREE.PlaneGeometry(7, 7)
+  const shadowMaterial = new THREE.ShadowMaterial({ color: 0x111111, opacity: 0.2 })
+  const shadowPlane = new THREE.Mesh(shadowGeometry, shadowMaterial)
+  shadowPlane.rotation.x = -Math.PI / 2
+  shadowPlane.position.y = -1.62
+  shadowPlane.receiveShadow = true
+  // A floor seen from underneath would cover the white face in the first two
+  // lessons, so the bottom teaching view deliberately floats the cube.
+  shadowPlane.visible = view !== 'bottom'
+  scene.add(shadowPlane)
 
   const cubies: Cubie[] = []
 
@@ -188,6 +260,8 @@ function createScene(mount: HTMLElement, interactive: boolean): SceneHandle {
     group.position.set(x, y, z)
 
     const body = new THREE.Mesh(bodyGeometry, bodyMaterial)
+    body.castShadow = true
+    body.receiveShadow = true
     group.add(body)
 
     const stickers: Sticker[] = []
@@ -195,9 +269,14 @@ function createScene(mount: HTMLElement, interactive: boolean): SceneHandle {
       // Only faces flush with the outside of the cube carry a sticker.
       if (normal[0] * x + normal[1] * y + normal[2] * z !== 1) continue
 
-      const material = new THREE.MeshLambertMaterial({
+      const material = new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         side: THREE.DoubleSide,
+        metalness: 0,
+        roughness: 0.19,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
+        envMapIntensity: 0.85,
       })
       const mesh = new THREE.Mesh(stickerGeometry, material)
       mesh.position.set(
@@ -335,6 +414,9 @@ function createScene(mount: HTMLElement, interactive: boolean): SceneHandle {
         if (!isHighlighted) {
           sticker.material.color.lerp(dimmed, DIM_STRENGTH)
         }
+        // A trace of the sticker colour in the material's self-light keeps the
+        // darker faces saturated while the clear coat carries the highlights.
+        sticker.material.emissive.copy(sticker.material.color).multiplyScalar(0.012)
       }
     }
     render()
@@ -369,7 +451,10 @@ function createScene(mount: HTMLElement, interactive: boolean): SceneHandle {
       spec.axis === 'y' ? 1 : 0,
       spec.axis === 'z' ? 1 : 0,
     )
-    const targetAngle = spec.sign * move.amount * (Math.PI / 2)
+    // Prime moves are stored as amount=3 by the engine, but animating 270° in
+    // the positive direction is needlessly long and teaches the wrong gesture.
+    // Draw the equivalent single 90° turn in the opposite direction instead.
+    const targetAngle = spec.sign * visualQuarterTurns(move.amount) * (Math.PI / 2)
 
     // Hand the slice to the pivot. `attach` preserves world transforms, so
     // nothing jumps at the start of the turn.
@@ -438,7 +523,10 @@ function createScene(mount: HTMLElement, interactive: boolean): SceneHandle {
       cubie.group.rotation.set(0, 0, 0)
       cubie.group.updateMatrix()
     }
-    render()
+    // Deliberately do not render here. The canvas keeps showing the final
+    // rotated frame until the parent applies the completed move and `paint`
+    // draws the new state. Rendering the reset geometry first creates a single
+    // old-state frame, which looks like the stickers blink during every turn.
   }
 
   resize()
@@ -456,6 +544,9 @@ function createScene(mount: HTMLElement, interactive: boolean): SceneHandle {
       bodyGeometry.dispose()
       bodyMaterial.dispose()
       stickerGeometry.dispose()
+      shadowGeometry.dispose()
+      shadowMaterial.dispose()
+      environmentTarget.dispose()
       for (const cubie of cubies) {
         for (const sticker of cubie.stickers) sticker.material.dispose()
       }

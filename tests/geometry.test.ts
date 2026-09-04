@@ -14,6 +14,8 @@ import {
   cubieCoordinates,
   faceletIndex,
   pieceAt,
+  pieceKeysForMove,
+  visualQuarterTurns,
 } from '../src/render/cubeGeometry'
 
 /**
@@ -26,6 +28,18 @@ import {
  * rejects, and the cause would be almost invisible by inspection.
  */
 describe('3D position to facelet mapping', () => {
+  it('animates prime moves as one reverse quarter turn', () => {
+    expect(visualQuarterTurns(1)).toBe(1)
+    expect(visualQuarterTurns(2)).toBe(2)
+    expect(visualQuarterTurns(3)).toBe(-1)
+  })
+
+  it('finds the eight movable pieces on every face', () => {
+    for (const face of FACES) {
+      expect(pieceKeysForMove({ face, amount: 1 }).size).toBe(8)
+    }
+  })
+
   it('assigns all 54 facelets exactly once across the 26 cubies', () => {
     const seen = new Map<number, string>()
     for (const [x, y, z] of cubieCoordinates()) {
