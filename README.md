@@ -4,9 +4,44 @@ A focused, visual learning site for the 3×3 Rubik's Cube. It teaches a complete
 picture-led eight-step beginner method, provides a gentle path into CFOP, keeps a compact
 algorithm notebook, and includes a local practice timer.
 
+[Try Cubeflow in your browser](https://doyouknowmarc.github.io/Rubiks-Cube/)
+
 The site is deliberately static and private: there is no account, camera,
 scanner, chat, backend, or analytics. Learning progress and solve times stay in
 the browser's local storage.
+
+## A look inside
+
+### Learn at your own pace
+
+Work through eight picture-led steps. Each lesson explains how to hold the cube,
+shows the target state, and lays out the moves in order. No animation to keep up
+with—just keep the guide beside your cube.
+
+![The beginner guide showing the yellow-cross lesson, cube target, holding instructions, and checkpoint](docs/screenshots/learn.jpg)
+
+### Practise with an interactive cube
+
+Switch to the separate practice page when you want to see the turns. Start with
+a prepared scramble or enter your own cube's stickers, then advance one move at
+a time or play the sequence slowly.
+
+![Guided practice with a scrambled 3D cube, manual cube entry, and step-by-step playback controls](docs/screenshots/practice.jpg)
+
+### Keep useful algorithms close
+
+Search by name or moves, filter beginner and CFOP cases, and inspect each
+algorithm on a draggable 3D cube. Playback pace is adjustable; move highlighting
+is optional.
+
+![The algorithm library with category filters, beginner sequences, and a 3D preview of a right-corner insertion](docs/screenshots/algorithms.jpg)
+
+### Build a solving habit
+
+Use fresh scrambles and a spacebar- or touch-controlled timer. Solve history,
+averages, and personal bests stay in your browser.
+
+<img src="docs/screenshots/timer.jpg" alt="The practice timer with a scramble, a large start area, solve statistics, and an empty history" width="420" />
 
 ## What is included
 
@@ -69,6 +104,9 @@ configuration, documentation, and Pages workflow. Dependencies (`node_modules/`)
 build output (`dist/`), generated caches, local editor settings, logs, and private
 environment files are ignored. Tests and source files stay in the repository;
 they are not uploaded as part of the Pages site.
+
+The app screenshots in `docs/screenshots/` illustrate this README. They are kept
+in Git, but are not included in the website build.
 
 ## Project map
 
