@@ -6,6 +6,9 @@ algorithm notebook, and includes a local practice timer.
 
 [Try Cubeflow in your browser](https://doyouknowmarc.github.io/Rubiks-Cube/)
 
+I built Cubeflow while learning to solve the cube myself. Here is one of my solves in under three minutes:
+[Watch me solve it on YouTube](https://youtu.be/X4A0l87GzbQ)
+
 The site is deliberately static and private: there is no account, camera,
 scanner, chat, backend, or analytics. Learning progress and solve times stay in
 the browser's local storage.
