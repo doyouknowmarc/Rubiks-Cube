@@ -9,6 +9,7 @@ import {
   type Move,
 } from '../cube'
 import { CubeView, type CubeViewPreset } from '../render/CubeView'
+import { MoveIcon, describeMove } from './MoveIcon'
 
 interface GuideAlgorithm {
   label: string
@@ -250,11 +251,11 @@ function MoveStrip({ algorithm }: { algorithm: string }) {
 }
 
 function MovePicture({ move }: { move: Move }) {
-  const arrow = move.amount === 1 ? '↻' : move.amount === 3 ? '↺' : '180°'
   return (
-    <div className="move-picture" aria-label={formatMove(move)}>
-      <div style={{ '--move-colour': DEFAULT_SCHEME[move.face] } as React.CSSProperties}>{Array.from({ length: 9 }, (_, index) => <i key={index}>{index === 4 ? move.face : ''}</i>)}</div>
-      <b>{arrow}</b><code>{formatMove(move)}</code>
+    <div className="move-picture">
+      <MoveIcon move={move} />
+      <code>{formatMove(move)}</code>
+      <small>{describeMove(move)}</small>
     </div>
   )
 }
